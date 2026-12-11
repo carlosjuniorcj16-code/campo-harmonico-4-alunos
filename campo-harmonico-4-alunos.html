@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Campo Harmônico de Ré Maior</title>
+<meta name="claude:search" content="Jogo educativo de música em português com três fases: identificar os sete acordes do campo harmônico de Ré maior, montar a cadência I-IV-V-I e repetir sequências de notas da escala pentatônica no estilo Genius. Funciona no celular e toca os acordes e notas.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3efe6;--fg:#1f2a2e;--mut:#5d6b70;--card:#fffdf8;--line:#cfc8b8;--ac:#1f5f6b;--ok:#2e7d4f;--bad:#b3402f;--hi:#e0a21b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15201f;--fg:#ece8dc;--mut:#9fb0ad;--card:#1e2c2b;--line:#37504e;--ac:#6cc3d0;--ok:#6fd09a;--bad:#ff8a73;--hi:#f0b840;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15201f;--fg:#ece8dc;--mut:#9fb0ad;--card:#1e2c2b;--line:#37504e;--ac:#6cc3d0;--ok:#6fd09a;--bad:#ff8a73;--hi:#f0b840;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 Georgia,"Times New Roman",serif}
+main{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:26px;margin:0 0 4px;line-height:1.15}
+.sub{color:var(--mut);margin:0 0 16px;font-size:15px}
+.bar{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.q{font-size:21px;margin:0 0 12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;color:var(--fg);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:12px 8px;min-height:52px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button small{display:block;color:var(--mut);font-size:12px}
+.go{background:var(--ac);color:var(--bg);border-color:var(--ac);width:100%;font-weight:bold}
+.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,var(--card))}
+.bad{border-color:var(--bad);opacity:.6}
+.slot{display:flex;gap:10px;align-items:center;border:2px dashed var(--line);border-radius:10px;padding:10px;margin-bottom:8px;min-height:52px}
+.slot b{min-width:44px;font-size:20px}
+.slot.on{border-style:solid;border-color:var(--ok)}
+.slot span{color:var(--mut);font-size:14px}
+.bank{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pads{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.pad{min-height:96px;font-size:18px;font-weight:bold}
+.pad.lit{background:var(--hi);color:#1f2a2e;border-color:var(--hi)}
+#msg{min-height:24px;color:var(--mut);margin:8px 0}
+input{font:inherit;width:100%;padding:10px;margin-bottom:8px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}.sc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:13px;text-align:center}.sc div{border:1px solid var(--line);border-radius:8px;padding:6px 2px}.sc .me{border:2px solid var(--hi)}.who{font-size:20px;font-weight:bold;color:var(--ac);margin:0 0 6px}table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:center}td:first-child,th:first-child{text-align:left}.stars{font-size:38px;color:var(--hi);letter-spacing:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Campo Harmônico de Ré Maior</h1>
+<p class="sub">Quatro alunos jogam em turnos no mesmo aparelho. Vence quem tiver mais acertos.</p>
+<div id="app"></div>
+</main>
+<script>
+const C=[
+{n:"D",nome:"Ré maior",g:"I",r:62,t:"M"},
+{n:"Em",nome:"Mi menor",g:"II",r:64,t:"m"},
+{n:"F#m",nome:"Fá sustenido menor",g:"III",r:66,t:"m"},
+{n:"G",nome:"Sol maior",g:"IV",r:67,t:"M"},
+{n:"A",nome:"Lá maior",g:"V",r:69,t:"M"},
+{n:"Bm",nome:"Si menor",g:"VI",r:71,t:"m"},
+{n:"C#°",nome:"Dó sustenido diminuto",g:"VII",r:61,t:"d"}];
+const IV={M:[0,4,7],m:[0,3,7],d:[0,3,6]};
+const N=[["Ré",62],["Mi",64],["Fá#",66],["Sol",67],["Lá",69]];
+const FN=["Repouso, estabilidade","Preparação, afastamento da Tônica","Tensão, expectativa de resolução","Resolução e repouso"];
+const MAX=8+4+12;
+let ac=null,P=[],cur=0,app=document.getElementById("app");
+function snd(ms,d){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();}catch(e){return}
+ms.forEach(m=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+o.type="triangle";o.frequency.value=440*Math.pow(2,(m-69)/12);
+g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.05)})}
+const chord=c=>snd(IV[c.t].map(i=>c.r+i),1.1);
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const msg=t=>{const m=document.getElementById("msg");if(m)m.textContent=t};
+function hdr(f,x){return `<div class="bar"><span>${f}</span><span>${x}</span></div><p class="who">Vez de ${P[cur].nome}</p>`}
+function board(){return `<div class="sc">${P.map((p,i)=>`<div class="${i===cur?"me":""}"><b>${p.nome}</b><br>${p.a} acertos<br>${p.e} erros</div>`).join("")}</div>`}
+
+function start(){app.innerHTML=`<div class="card"><p class="q">Quem são os 4 jogadores?</p>
+${[0,1,2,3].map(i=>`<input id="n${i}" placeholder="Aluno ${"ABCD"[i]}" maxlength="14">`).join("")}
+<p class="sub">Cada pergunta vale 1 acerto ou 1 erro. Só uma tentativa por vez. Total: ${MAX} jogadas, 6 por aluno. Campeão: mais acertos. Empate: menos erros.</p>
+<p>Fase 1: grau e acorde (2 por aluno)<br>Fase 2: cadência I – IV – V – I (1 por aluno)<br>Fase 3: repetir 3 notas (3 por aluno)</p>
+<button class="go" onclick="go()">Começar o jogo</button></div>`}
+function go(){P=[0,1,2,3].map(i=>({nome:document.getElementById("n"+i).value.trim()||"Aluno "+"ABCD"[i],a:0,e:0}));
+const q=sh([0,1,2,3,4,5,6]);qs=q.concat([q[Math.floor(Math.random()*7)]]);qi=0;cur=0;q1()}
+const hit=ok=>{ok?P[cur].a++:P[cur].e++};
+
+let qs,qi;
+function q1(){
+if(qi>=8){cur=0;return s2()}
+cur=qi%4;
+const c=C[qs[qi]],tipo=qi<4?0:1;
+const ops=sh([c,...sh(C.filter(x=>x!==c)).slice(0,3)]);
+let txt,fn;
+if(tipo===0){txt=`Qual acorde é o grau <b>${c.g}</b>?`;
+fn=ops.map(o=>`<button data-k="${o===c}" onclick="a1(this)">${o.n}<small>${o.nome}</small></button>`).join("")}
+else{txt=`Qual é o grau do acorde <b>${c.n}</b> (${c.nome})?`;
+fn=ops.map(o=>`<button data-k="${o===c}" onclick="a1(this)">${o.g}</button>`).join("");chord(c)}
+app.innerHTML=hdr("Fase 1: Monte o campo",`${qi+1}/8`)+`<div class="card"><p class="q">${txt}</p><div class="opts">${fn}</div></div><div id="msg"></div>`+board()}
+function a1(b){
+const ok=b.dataset.k==="true",c=C[qs[qi]];hit(ok);
+document.querySelectorAll(".opts button").forEach(x=>{x.disabled=true;if(x.dataset.k==="true")x.classList.add("ok")});
+if(!ok)b.classList.add("bad");chord(c);
+msg((ok?"Acertou! ":"Errou. ")+`${c.g} = ${c.n} (${c.nome})`);
+setTimeout(()=>{qi++;q1()},1900)}
+
+let pos,res;
+function s2(){pos=0;res=[];r2()}
+const EX=[0,3,4,0];
+function r2(){
+cur=pos%4;
+const sl=EX.map((e,i)=>`<div class="slot ${i<pos?"on":""}"><b>${i<pos?C[e].g:"?"}</b><span>${i<pos?C[e].n+": "+FN[i]+(res[i]?"":" (errou)"):"Posição "+(i+1)+" - "+P[i%4].nome}</span></div>`).join("");
+const bk=C.map((c,i)=>`<button onclick="a2(${i})">${c.n}</button>`).join("");
+app.innerHTML=hdr("Fase 2: Cadência",`${pos+1}/4`)+`<div class="card"><p class="q">Qual acorde vem na posição ${pos+1} de I – IV – V – I?</p>${sl}<div class="bank">${bk}</div></div><div id="msg">Repouso, afastamento, tensão, resolução.</div>`+board()}
+function a2(i){
+const ok=i===EX[pos];hit(ok);res[pos]=ok;chord(C[EX[pos]]);
+document.querySelectorAll(".bank button").forEach(x=>x.disabled=true);
+msg(ok?"Acertou!":`Errou. Era ${C[EX[pos]].n}.`);
+setTimeout(()=>{pos++;if(pos<4)r2();else{r2();setTimeout(async()=>{for(const e of EX){chord(C[e]);await sleep(900)}rd=0;s3()},600)}},1500)}
+
+let seq,idx,lock,rd;
+function s3(){if(rd>=4)return fim();cur=rd;seq=[0,0,0].map(()=>Math.floor(Math.random()*5));idx=0;lock=true;
+const p=N.map((n,i)=>`<button class="pad" id="p${i}" onclick="a3(${i})">${n[0]}</button>`).join("");
+app.innerHTML=hdr("Fase 3: Pentatônica",`${rd+1}/4`)+`<div class="card"><p class="q">Ouça as 3 notas e repita na mesma ordem.</p><div class="pads">${p}</div><button class="go" onclick="play3()">Ouvir de novo</button></div><div id="msg">Passe o aparelho para ${P[cur].nome}.</div>`+board();
+setTimeout(play3,1200)}
+async function flash(i){const e=document.getElementById("p"+i);if(!e)return;e.classList.add("lit");snd([N[i][1]],.6);await sleep(450);e.classList.remove("lit");await sleep(150)}
+async function play3(){if(idx>0)return;lock=true;msg("Ouça...");await sleep(300);for(const i of seq)await flash(i);lock=false;msg("Sua vez, "+P[cur].nome+".")}
+async function a3(i){
+if(lock)return;await flash(i);
+if(i===seq[idx]){P[cur].a++;idx++;if(idx===3){lock=true;msg("Sequência completa!");await sleep(1200);rd++;s3()}else refresh()}
+else{P[cur].e++;lock=true;msg("Errou. Era "+N[seq[idx]][0]+".");await sleep(1600);rd++;s3()}}
+function refresh(){const b=document.querySelector(".sc");if(b)b.outerHTML=board()}
+
+function fim(){
+const r=P.slice().sort((x,y)=>y.a-x.a||x.e-y.e);
+const w=r.filter(p=>p.a===r[0].a&&p.e===r[0].e);
+const tot=P.reduce((s,p)=>s+p.a,0),pc=Math.round(tot/MAX*100);
+app.innerHTML=`<div class="card" style="text-align:center"><p class="stars">★</p>
+<p class="q">${w.length>1?"Empate entre: ":"Campeão: "}${w.map(p=>p.nome).join(" e ")}</p>
+<p>${r[0].a} acertos e ${r[0].e} erros</p></div>
+<div class="card"><table><tr><th>Aluno</th><th>Acertos</th><th>Erros</th></tr>
+${r.map(p=>`<tr><td>${p.nome}</td><td>${p.a}</td><td>${p.e}</td></tr>`).join("")}</table></div>
+<div class="card"><p>Turma: ${tot} acertos em ${MAX} jogadas (${pc}%). ${pc>=70?"Meta da turma atingida (70%).":"Meta de 70% não atingida. Joguem de novo para fixar."}</p>
+<button class="go" onclick="start()">Nova partida</button></div>`}
+start();
+</script>
+</body>
+</html>
